@@ -103,6 +103,19 @@ bun install
 
 This installs the AGT SDK at the pinned version and the OPA binary it bundles. No other binary is necessary.
 
+On Linux, the SDK's native binding (`agent-control-specification-linux-x64-gnu`, pulled in by `agent-control-specification` 0.3.1-beta.0) needs glibc 2.39 or later, so Ubuntu 24.04 or an equivalent. On an older glibc, Ubuntu 22.04's 2.35 for instance, `bun install` succeeds but the first import fails with ``version `GLIBC_2.39' not found`` (`ERR_DLOPEN_FAILED`), in the Guardian and in the tests alike. On such a host, run them in an `ubuntu:24.04` container. From the repository root:
+
+```bash
+docker run --rm -v "$PWD":/src:ro ubuntu:24.04 bash -c '
+  apt-get update -qq && apt-get install -y -qq curl unzip ca-certificates >/dev/null &&
+  curl -fsSL https://bun.sh/install | bash -s "bun-v1.3.11" >/dev/null &&
+  export PATH=$HOME/.bun/bin:$PATH &&
+  mkdir /w && tar -C /src --exclude=node_modules -cf - . | tar -C /w -xf - &&
+  cd /w/reference-implementations/agt && bun install --frozen-lockfile && bun test'
+```
+
+The checkout is mounted read-only and copied into the container without `node_modules`, so nothing on the host changes.
+
 ## Run
 
 ### Start the Guardian
